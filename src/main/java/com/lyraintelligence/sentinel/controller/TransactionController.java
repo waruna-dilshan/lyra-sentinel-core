@@ -5,6 +5,7 @@ import com.lyraintelligence.sentinel.domain.entity.Transaction;
 import com.lyraintelligence.sentinel.dto.TransferRequest;
 import com.lyraintelligence.sentinel.dto.TransferResponse;
 import com.lyraintelligence.sentinel.service.TransactionService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,7 +21,7 @@ public class TransactionController {
     }
 
     @PostMapping("/transfer")
-    public ResponseEntity<TransferResponse> transfer(@RequestBody TransferRequest request) {
+    public ResponseEntity<TransferResponse> transfer(@Valid @RequestBody TransferRequest request) {
         Transaction tx = transactionService.transferFunds(
                 request.sourceAccountNumber(),
                 request.targetAccountNumber(),
