@@ -18,3 +18,7 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+sentinel:
+  security:
+    api-key: "lyra-sentinel-secret-key-2026"
