@@ -2,6 +2,7 @@ package com.lyraintelligence.sentinel.service;
 
 import com.lyraintelligence.sentinel.domain.entity.Account;
 import com.lyraintelligence.sentinel.domain.entity.Transaction;
+import com.lyraintelligence.sentinel.domain.enums.RiskLevel;
 import com.lyraintelligence.sentinel.domain.enums.TransactionStatus;
 import com.lyraintelligence.sentinel.exception.AccountNotFoundException;
 import com.lyraintelligence.sentinel.exception.DuplicateTransactionException;
@@ -58,8 +59,15 @@ public class TransactionService {
         RiskEngineService.RiskAssessment risk = riskEngineService.evaluateRisk(source, target, amount);
 
         if (risk.blocked()) {
-            auditService.logEvent(txRef, sourceAccountNumber, "TRANSACTION_BLOCKED",
-                    "Score: " + risk.score() + " | Reasons: " + String.join(", ", risk.reasons()));
+            auditService.logEvent(
+                    "TRANSACTION_BLOCKED",
+                    sourceAccountNumber,
+                    txRef,
+                    String.join(", ", risk.reasons()),
+                    "Score: " + risk.score() + " | Blocked by Risk Engine",
+                    RiskLevel.HIGH,
+                    "API"
+            );
             throw new TransactionBlockedException(
                     "Transaction blocked by Risk Engine: " + String.join(", ", risk.reasons()),
                     risk.score()
@@ -80,14 +88,21 @@ public class TransactionService {
                 source,
                 target,
                 amount,
-                TransactionStatus.COMPLETED,
+                TransactionStatus.APPROVED,
                 risk.score()
         );
         Transaction savedTx = transactionRepository.save(tx);
 
         // 6. Audit Log
-        auditService.logEvent(txRef, sourceAccountNumber, "TRANSFER_COMPLETED",
-                "Transferred " + amount + " to " + targetAccountNumber + " | Risk Score: " + risk.score());
+        auditService.logEvent(
+                "TRANSFER_COMPLETED",
+                sourceAccountNumber,
+                txRef,
+                risk.score() > 0 ? String.join(", ", risk.reasons()) : "NONE",
+                "Transferred " + amount + " to " + targetAccountNumber + " | Risk Score: " + risk.score(),
+                risk.score() >= 40 ? RiskLevel.MEDIUM : RiskLevel.LOW,
+                "API"
+        );
 
         return savedTx;
     }

@@ -42,6 +42,8 @@ public class AuditLog extends BaseEntity{
         this.ipAddress = ipAddress;
     }
 
+
+
     //Getters
 
     public String getEventType() {
